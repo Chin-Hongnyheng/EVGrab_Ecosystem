@@ -1,0 +1,6 @@
+{
+  "name": "GrabPilot — Driver Earnings & Route Hub",
+  "description": "Real-time Grab driver earnings tracker with Google Maps route integration, live fare & profit calculation, and automated expense reporting.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

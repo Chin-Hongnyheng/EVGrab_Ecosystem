@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Grab driver account profile, vehicle metadata, performance stats, and automated expense calculation rates.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the driver."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Driver display name."
+        },
+        "vehicleModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Vehicle make and model."
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "License plate number."
+        },
+        "serviceClass": {
+          "type": "string",
+          "enum": ["GrabCar", "GrabTukTuk", "GrabBike", "GrabFood"],
+          "description": "Primary Grab service tier."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Driver star rating between 1.0 and 5.0."
+        },
+        "acceptanceRate": {
+          "type": "number",
+          "description": "Acceptance rate percentage between 0 and 100."
+        },
+        "cancellationRate": {
+          "type": "number",
+          "description": "Cancellation rate percentage between 0 and 100."
+        },
+        "commissionRatePct": {
+          "type": "number",
+          "description": "Grab platform commission percentage (0 to 50)."
+        },
+        "fuelPricePerLiter": {
+          "type": "number",
+          "description": "Local fuel price in USD per liter."
+        },
+        "fuelEconomyKmPerL": {
+          "type": "number",
+          "description": "Vehicle fuel efficiency in kilometers per liter."
+        },
+        "maintenancePerKm": {
+          "type": "number",
+          "description": "Automated maintenance reserve in USD per kilometer."
+        },
+        "khrExchangeRate": {
+          "type": "number",
+          "description": "USD to KHR conversion rate."
+        },
+        "documentsVerified": {
+          "type": "boolean",
+          "description": "Whether required driver and vehicle documents are marked verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when driver profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when driver profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "vehicleModel",
+        "vehiclePlate",
+        "serviceClass",
+        "rating",
+        "acceptanceRate",
+        "cancellationRate",
+        "commissionRatePct",
+        "fuelPricePerLiter",
+        "fuelEconomyKmPerL",
+        "maintenancePerKm",
+        "khrExchangeRate",
+        "documentsVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripRecord": {
+      "title": "TripRecord",
+      "description": "A Grab ride or delivery trip with Google Routes distance/duration and automated fare and cost calculations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the driver."
+        },
+        "pickupLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Human-readable pickup address or landmark."
+        },
+        "dropoffLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Human-readable dropoff address or landmark."
+        },
+        "pickupLat": {
+          "type": "number",
+          "description": "Pickup latitude."
+        },
+        "pickupLng": {
+          "type": "number",
+          "description": "Pickup longitude."
+        },
+        "dropoffLat": {
+          "type": "number",
+          "description": "Dropoff latitude."
+        },
+        "dropoffLng": {
+          "type": "number",
+          "description": "Dropoff longitude."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["GrabCar", "GrabTukTuk", "GrabBike", "GrabFood"],
+          "description": "Grab service tier for this trip."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Trip distance in kilometers."
+        },
+        "durationMin": {
+          "type": "number",
+          "description": "Trip duration in minutes."
+        },
+        "grossFare": {
+          "type": "number",
+          "description": "Total passenger fare in USD."
+        },
+        "tipAmount": {
+          "type": "number",
+          "description": "Passenger tip in USD."
+        },
+        "commissionAmount": {
+          "type": "number",
+          "description": "Auto-calculated Grab commission in USD."
+        },
+        "fuelCost": {
+          "type": "number",
+          "description": "Auto-calculated fuel cost in USD."
+        },
+        "maintenanceCost": {
+          "type": "number",
+          "description": "Auto-calculated wear and maintenance reserve in USD."
+        },
+        "netProfit": {
+          "type": "number",
+          "description": "Net driver take-home earnings in USD."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "cancelled"],
+          "description": "Terminal trip status."
+        },
+        "tripDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date YYYY-MM-DD of the trip."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when trip was logged."
+        }
+      },
+      "required": [
+        "ownerId",
+        "pickupLabel",
+        "dropoffLabel",
+        "pickupLat",
+        "pickupLng",
+        "dropoffLat",
+        "dropoffLng",
+        "serviceType",
+        "distanceKm",
+        "durationMin",
+        "grossFare",
+        "tipAmount",
+        "commissionAmount",
+        "fuelCost",
+        "maintenanceCost",
+        "netProfit",
+        "status",
+        "tripDate",
+        "createdAt"
+      ]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Driver operating expense entry, either manually logged or auto-generated from trip activity.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the driver."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["fuel", "commission", "maintenance", "tolls_parking", "car_wash", "data_phone", "insurance", "meals", "other"],
+          "description": "Expense category."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Expense note or receipt summary."
+        },
+        "amountUsd": {
+          "type": "number",
+          "description": "Expense amount in USD."
+        },
+        "isAutomated": {
+          "type": "boolean",
+          "description": "True if generated automatically by the expense engine."
+        },
+        "taxDeductible": {
+          "type": "boolean",
+          "description": "Whether eligible for driver business tax deduction."
+        },
+        "expenseDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date YYYY-MM-DD of the expense."
+        },
+        "tripId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Optional linked trip document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when expense was logged."
+        }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "description",
+        "amountUsd",
+        "isAutomated",
+        "taxDeductible",
+        "expenseDate",
+        "tripId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverProfile" },
+      "description": "Driver account profile, vehicle settings, performance stats, and automated expense rates."
+    },
+    "/drivers/{driverId}/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripRecord" },
+      "description": "Completed or cancelled Grab trips belonging to the driver."
+    },
+    "/drivers/{driverId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Manual and automated operating expenses belonging to the driver."
+    }
+  }
+}

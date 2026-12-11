@@ -1,0 +1,327 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(driverId) {
+      return isSignedIn() && request.auth.uid == driverId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 32 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidServiceClass(val) {
+      return val is string && val in ['GrabCar', 'GrabTukTuk', 'GrabBike', 'GrabFood'];
+    }
+
+    function isValidExpenseCategory(val) {
+      return val is string && val in [
+        'fuel',
+        'commission',
+        'maintenance',
+        'tolls_parking',
+        'car_wash',
+        'data_phone',
+        'insurance',
+        'meals',
+        'other'
+      ];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidDriverProfile(data, driverId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'vehicleModel',
+          'vehiclePlate',
+          'serviceClass',
+          'rating',
+          'acceptanceRate',
+          'cancellationRate',
+          'commissionRatePct',
+          'fuelPricePerLiter',
+          'fuelEconomyKmPerL',
+          'maintenancePerKm',
+          'khrExchangeRate',
+          'documentsVerified',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'vehicleModel',
+          'vehiclePlate',
+          'serviceClass',
+          'rating',
+          'acceptanceRate',
+          'cancellationRate',
+          'commissionRatePct',
+          'fuelPricePerLiter',
+          'fuelEconomyKmPerL',
+          'maintenancePerKm',
+          'khrExchangeRate',
+          'documentsVerified',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == driverId && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 80
+        && data.vehiclePlate is string && data.vehiclePlate.size() >= 1 && data.vehiclePlate.size() <= 32
+        && isValidServiceClass(data.serviceClass)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.acceptanceRate is number && data.acceptanceRate >= 0 && data.acceptanceRate <= 100
+        && data.cancellationRate is number && data.cancellationRate >= 0 && data.cancellationRate <= 100
+        && data.commissionRatePct is number && data.commissionRatePct >= 0 && data.commissionRatePct <= 50
+        && data.fuelPricePerLiter is number && data.fuelPricePerLiter > 0 && data.fuelPricePerLiter <= 20
+        && data.fuelEconomyKmPerL is number && data.fuelEconomyKmPerL > 0 && data.fuelEconomyKmPerL <= 100
+        && data.maintenancePerKm is number && data.maintenancePerKm >= 0 && data.maintenancePerKm <= 5
+        && data.khrExchangeRate is number && data.khrExchangeRate >= 1000 && data.khrExchangeRate <= 10000
+        && data.documentsVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripRecord(data, driverId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'pickupLabel',
+          'dropoffLabel',
+          'pickupLat',
+          'pickupLng',
+          'dropoffLat',
+          'dropoffLng',
+          'serviceType',
+          'distanceKm',
+          'durationMin',
+          'grossFare',
+          'tipAmount',
+          'commissionAmount',
+          'fuelCost',
+          'maintenanceCost',
+          'netProfit',
+          'status',
+          'tripDate',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'pickupLabel',
+          'dropoffLabel',
+          'pickupLat',
+          'pickupLng',
+          'dropoffLat',
+          'dropoffLng',
+          'serviceType',
+          'distanceKm',
+          'durationMin',
+          'grossFare',
+          'tipAmount',
+          'commissionAmount',
+          'fuelCost',
+          'maintenanceCost',
+          'netProfit',
+          'status',
+          'tripDate',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == driverId && isValidId(data.ownerId)
+        && data.pickupLabel is string && data.pickupLabel.size() >= 1 && data.pickupLabel.size() <= 160
+        && data.dropoffLabel is string && data.dropoffLabel.size() >= 1 && data.dropoffLabel.size() <= 160
+        && data.pickupLat is number && data.pickupLat >= -90 && data.pickupLat <= 90
+        && data.pickupLng is number && data.pickupLng >= -180 && data.pickupLng <= 180
+        && data.dropoffLat is number && data.dropoffLat >= -90 && data.dropoffLat <= 90
+        && data.dropoffLng is number && data.dropoffLng >= -180 && data.dropoffLng <= 180
+        && isValidServiceClass(data.serviceType)
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 2000
+        && data.durationMin is number && data.durationMin >= 0 && data.durationMin <= 1440
+        && data.grossFare is number && data.grossFare >= 0 && data.grossFare <= 10000
+        && data.tipAmount is number && data.tipAmount >= 0 && data.tipAmount <= 1000
+        && data.commissionAmount is number && data.commissionAmount >= 0 && data.commissionAmount <= 5000
+        && data.fuelCost is number && data.fuelCost >= 0 && data.fuelCost <= 5000
+        && data.maintenanceCost is number && data.maintenanceCost >= 0 && data.maintenanceCost <= 5000
+        && data.netProfit is number && data.netProfit >= -5000 && data.netProfit <= 11000
+        && data.status is string && data.status in ['completed', 'cancelled']
+        && isValidDateString(data.tripDate)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpenseRecord(data, driverId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'category',
+          'description',
+          'amountUsd',
+          'isAutomated',
+          'taxDeductible',
+          'expenseDate',
+          'tripId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'category',
+          'description',
+          'amountUsd',
+          'isAutomated',
+          'taxDeductible',
+          'expenseDate',
+          'tripId',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == driverId && isValidId(data.ownerId)
+        && isValidExpenseCategory(data.category)
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 160
+        && data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 50000
+        && data.isAutomated is bool
+        && data.taxDeductible is bool
+        && isValidDateString(data.expenseDate)
+        && data.tripId is string && data.tripId.size() <= 128 && data.tripId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp;
+    }
+
+    // --- Driver Profile Collection (PII Isolated to Owner Only) ---
+    match /drivers/{driverId} {
+      allow get: if isOwner(driverId) && isValidId(driverId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isOwner(driverId)
+        && isValidId(driverId)
+        && isValidDriverProfile(incoming(), driverId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(driverId)
+        && isValidId(driverId)
+        && isValidDriverProfile(incoming(), driverId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Profile & Vehicle Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'vehicleModel',
+            'vehiclePlate',
+            'serviceClass',
+            'documentsVerified',
+            'updatedAt'
+          ]) ||
+          // Action: Update Automated Expense & Currency Rates
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'commissionRatePct',
+            'fuelPricePerLiter',
+            'fuelEconomyKmPerL',
+            'maintenancePerKm',
+            'khrExchangeRate',
+            'updatedAt'
+          ]) ||
+          // Action: Update Driver Performance Stats
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'rating',
+            'acceptanceRate',
+            'cancellationRate',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // --- Driver Trips Subcollection (Master Gate Enforced) ---
+      match /trips/{tripId} {
+        allow get: if isOwner(driverId) && isValidId(driverId) && isValidId(tripId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(driverId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(driverId)
+          && isValidId(driverId)
+          && isValidId(tripId)
+          && isValidTripRecord(incoming(), driverId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/drivers/$(driverId));
+
+        // Terminal State Locking: completed/cancelled trips cannot be mutated
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isOwner(driverId)
+          && isValidId(driverId)
+          && isValidId(tripId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/drivers/$(driverId));
+      }
+
+      // --- Driver Expenses Subcollection (Master Gate Enforced) ---
+      match /expenses/{expenseId} {
+        allow get: if isOwner(driverId) && isValidId(driverId) && isValidId(expenseId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(driverId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(driverId)
+          && isValidId(driverId)
+          && isValidId(expenseId)
+          && isValidExpenseRecord(incoming(), driverId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/drivers/$(driverId));
+
+        allow update: if isVerified()
+          && isOwner(driverId)
+          && isValidId(driverId)
+          && isValidId(expenseId)
+          && isValidExpenseRecord(incoming(), driverId)
+          && existing().ownerId == request.auth.uid
+          && existing().isAutomated == false
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().isAutomated == existing().isAutomated
+          && incoming().tripId == existing().tripId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category',
+            'description',
+            'amountUsd',
+            'taxDeductible',
+            'expenseDate'
+          ])
+          && exists(/databases/$(database)/documents/drivers/$(driverId));
+
+        allow delete: if isVerified()
+          && isOwner(driverId)
+          && isValidId(driverId)
+          && isValidId(expenseId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/drivers/$(driverId));
+      }
+    }
+  }
+}
